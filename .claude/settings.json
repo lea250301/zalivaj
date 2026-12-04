@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./frontend/.env.development)",
+      "Read(./frontend/.env.production)",
+      "Read(./frontend/.env.local)",
+      "Read(./frontend/.env)",
+      "Read(./backend/.env.development)",
+      "Read(./backend/.env.production)",
+      "Read(./backend/.env.local)",
+      "Read(./.env.development)",
+      "Read(./.env.production)",
+      "Read(./.env.local)",
+      "Read(./.env)",
+      "Read(./backend/.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-changed.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
