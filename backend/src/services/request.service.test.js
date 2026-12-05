@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { openQuerySchema } from '../routes/requests.routes.js';
-import { overlaps } from './request.service.js';
+import { cancelBlocker, overlaps } from './request.service.js';
 
 describe('overlaps', () => {
   it('brez meja vrne vse prošnje', () => {
@@ -52,5 +52,30 @@ describe('openQuerySchema', () => {
     const result = openQuerySchema.safeParse({ from: '2026-12-10', to: '2026-12-01' });
     expect(result.success).toBe(false);
     expect(result.error.issues[0].path).toEqual(['to']);
+  });
+});
+
+describe('cancelBlocker', () => {
+  const request = (status, startDate = '2026-12-10') => ({ status, startDate: new Date(`${startDate}T00:00:00.000Z`) });
+
+  it('dovoli preklic odprte prošnje pred začetkom', () => {
+    expect(cancelBlocker(request('OPEN'), '2026-12-05')).toBeNull();
+  });
+
+  it('dovoli preklic aktivne prošnje pred začetkom', () => {
+    expect(cancelBlocker(request('ACTIVE'), '2026-12-09')).toBeNull();
+  });
+
+  it('prepove preklic na dan začetka', () => {
+    expect(cancelBlocker(request('OPEN'), '2026-12-10')).toMatch(/že začeto/);
+  });
+
+  it('prepove preklic po začetku', () => {
+    expect(cancelBlocker(request('ACTIVE'), '2026-12-12')).toMatch(/že začeto/);
+  });
+
+  it('prepove preklic zaključene in že preklicane prošnje', () => {
+    expect(cancelBlocker(request('COMPLETED'), '2026-12-01')).toMatch(/odprto ali aktivno/);
+    expect(cancelBlocker(request('CANCELLED'), '2026-12-01')).toMatch(/odprto ali aktivno/);
   });
 });

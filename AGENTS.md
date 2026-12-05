@@ -39,12 +39,15 @@ Frontend (`cd frontend`):
 - Poslovna pravila samo v services, nikoli v routes ali frontendu.
 - Izpeljane vrednosti (zamujenost, ocena zaupanja) se izračunajo, ne shranjujejo (ADR-0007).
 - Nova API končna točka: posodobi tudi `backend/openapi.yaml`.
-- Napake mečemo s pomočniki iz `backend/src/utils/httpError.js` (`badRequest`, `forbidden`, `notFound` ...).
+- Napake mečemo s pomočniki iz `backend/src/utils/httpError.js` (`badRequest`, `forbidden`, `notFound`, `conflict` ...); `conflict` (409) za nedovoljen prehod stanja.
+- Spremembe več tabel (npr. preklic, sprejem varuha) so v `prisma.$transaction` (ADR-0006); pogoj stanja v `updateMany` varuje pred sočasnimi zahtevami.
+- Ali je dejanje dovoljeno (npr. `canCancel`), izračuna backend in ga vrne v odgovoru; frontend samo prikaže gumb.
 
 ## Pred oddajo spremembe
 1. V vsakem spremenjenem delu (frontend/backend) poženi `npm run lint` in `npm test`.
 2. Oddaj šele, ko sta oba zelena. Testov ne preskakuj in ne briši, da bi bili zeleni.
-3. Sprememb v `coverage/` in `.wrangler/` ne commitaj (nastanejo ob zagonu testov).
+3. Sprememb v `coverage/` in `.wrangler/` ne commitaj (nastanejo ob zagonu testov); datoteke dodajaj posamično (ne `git add -A`).
+4. Nova funkcionalnost gre po specifikacijskem toku: `docs/specs/NNN-ime/` (`spec.md` → `plan.md` → `tasks.md`), v `tasks.md` označuj opravljeno z `[x]`.
 
 ## Brez izrecne potrditve uporabnika NE spreminjaj
 - `backend/prisma/migrations/` in `backend/prisma/schema.prisma`

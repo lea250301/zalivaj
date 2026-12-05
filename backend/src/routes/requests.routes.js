@@ -67,6 +67,10 @@ router.get('/:id', async (req, res) => {
   res.json({ ...request, isOwner });
 });
 
+router.patch('/:id/cancel', async (req, res) => {
+  res.json(await requestService.cancel(req.params.id, req.user.id));
+});
+
 router.get('/:id/tasks', async (req, res) => {
   res.json(await taskService.listForRequest(req.params.id, req.user.id));
 });

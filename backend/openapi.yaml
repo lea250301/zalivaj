@@ -169,9 +169,23 @@ paths:
       summary: Podrobnosti prošnje (lastnik, sprejeti varuh ali odprta prošnja)
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: Prošnja }
+        "200": { description: "Prošnja (z izpeljanim poljem canCancel: lastnik jo še lahko prekliče)" }
         "403": { description: Ni pravic }
         "404": { description: Prošnja ne obstaja }
+  /api/requests/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      tags: [Prošnje za varstvo]
+      summary: Preklic prošnje (le lastnik, pred začetnim datumom, status OPEN ali ACTIVE)
+      description: Status postane CANCELLED, čakajoče prijave postanejo REJECTED, opravila zalivanja se izbrišejo.
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: "Prošnja preklicana: { requestId, status, tasksDeleted }" }
+        "401": { description: Ni prijave }
+        "403": { description: Ni pravic (nisi lastnik) }
+        "404": { description: Prošnja ne obstaja }
+        "409": { description: Preklic ni mogoč (status ali varstvo je že začeto) }
   /api/requests/{id}/tasks:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
