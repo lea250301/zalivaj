@@ -38,3 +38,5 @@ Agent kliče orodja po vrsti:
 1. `create_plant` (name: "Monstera", wateringEveryDays: 7) → vrne `id` rastline
 2. `create_request` (startDate: "2026-12-20", endDate: "2026-12-25", location: "Rožna dolina", plantIds: [id]) → prošnja `OPEN`
 3. `cancel_request` (requestId) → status `CANCELLED`
+
+![PRIKZA](image.png)
