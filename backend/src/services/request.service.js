@@ -46,10 +46,21 @@ export async function create(ownerId, { startDate, endDate, location, note, plan
   return serialize(request);
 }
 
-// Odprte prošnje drugih uporabnikov, z mojo morebitno prijavo.
-export async function listOpen(userId) {
+// Ali se obdobje prošnje [startDate, endDate] prekriva z [from, to]. Manjkajoča meja pomeni neomejeno.
+export function overlaps(startDate, endDate, from, to) {
+  if (to && startDate > to) return false;
+  if (from && endDate < from) return false;
+  return true;
+}
+
+// Odprte prošnje drugih uporabnikov, z mojo morebitno prijavo. Neobvezni filtri: location, from, to (US-04).
+export async function listOpen(userId, { location, from, to } = {}) {
+  const where = { status: 'OPEN', ownerId: { not: userId } };
+  if (location) where.location = { contains: location, mode: 'insensitive' };
+  if (to) where.startDate = { lte: toDate(to) };
+  if (from) where.endDate = { gte: toDate(from) };
   const rows = await prisma.sittingRequest.findMany({
-    where: { status: 'OPEN', ownerId: { not: userId } },
+    where,
     include: { ...include, applications: { where: { sitterId: userId } } },
     orderBy: { startDate: 'asc' },
   });

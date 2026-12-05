@@ -4,7 +4,7 @@ export const requestsApi = {
   create: (data) => api.post('/requests', data).then((r) => r.data),
   mine: () => api.get('/requests/mine').then((r) => r.data),
   get: (id) => api.get(`/requests/${id}`).then((r) => r.data),
-  open: () => api.get('/requests/open').then((r) => r.data),
+  open: (params) => api.get('/requests/open', { params }).then((r) => r.data),
   apply: (id, message) => api.post(`/requests/${id}/applications`, { message }).then((r) => r.data),
   tasks: (id) => api.get(`/requests/${id}/tasks`).then((r) => r.data),
   applications: (id) => api.get(`/requests/${id}/applications`).then((r) => r.data),

@@ -60,3 +60,5 @@ a.btn { text-decoration: none; display: inline-block; }
 .thumb.placeholder { display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 .note { width: 190px; margin: 0; }
 .danger-text { color: #b3261e; }
+.filters { display: flex; gap: .8rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
+.filters label { margin-bottom: 0; flex: 1 1 140px; }
