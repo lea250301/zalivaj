@@ -6,6 +6,15 @@
       "headers": {
         "Authorization": "Bearer ${GITHUB_PAT}"
       }
+    },
+    "zalivaj": {
+      "command": "node",
+      "args": ["mcp-server/dist/index.js"],
+      "env": {
+        "ZALIVAJ_API_URL": "${ZALIVAJ_API_URL:-http://localhost:3000}",
+        "ZALIVAJ_AGENT_EMAIL": "${ZALIVAJ_AGENT_EMAIL}",
+        "ZALIVAJ_AGENT_PASSWORD": "${ZALIVAJ_AGENT_PASSWORD}"
+      }
     }
   }
 }
