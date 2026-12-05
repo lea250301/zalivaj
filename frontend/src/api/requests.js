@@ -6,6 +6,7 @@ export const requestsApi = {
   get: (id) => api.get(`/requests/${id}`).then((r) => r.data),
   open: (params) => api.get('/requests/open', { params }).then((r) => r.data),
   apply: (id, message) => api.post(`/requests/${id}/applications`, { message }).then((r) => r.data),
+  cancel: (id) => api.patch(`/requests/${id}/cancel`).then((r) => r.data),
   tasks: (id) => api.get(`/requests/${id}/tasks`).then((r) => r.data),
   applications: (id) => api.get(`/requests/${id}/applications`).then((r) => r.data),
   accept: (applicationId) => api.post(`/applications/${applicationId}/accept`).then((r) => r.data),

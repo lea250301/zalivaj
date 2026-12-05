@@ -44,6 +44,10 @@ const accept = (application) => {
   if (!confirm(`Sprejmem varuha ${application.sitter.name}? Ostale prijave bodo zavrnjene.`)) return;
   act(() => requestsApi.accept(application.id));
 };
+const cancel = () => {
+  if (!confirm('Prekličem prošnjo? Čakajoče prijave bodo zavrnjene, urnik zalivanja pa izbrisan.')) return;
+  act(() => requestsApi.cancel(request.value.id));
+};
 const withdraw = () => act(() => requestsApi.withdraw(request.value.myApplication.id));
 
 onMounted(load);
@@ -87,6 +91,7 @@ onMounted(load);
           <button class="btn" :disabled="busy" @click="accept(a)">Sprejmi</button>
         </div>
       </template>
+      <button v-if="request.canCancel" class="btn danger" :disabled="busy" @click="cancel">Prekliči prošnjo</button>
       <p v-if="actionError" class="error">{{ actionError }}</p>
     </section>
 

@@ -1,5 +1,5 @@
 import { prisma } from '../prisma.js';
-import { badRequest, forbidden, notFound } from '../utils/httpError.js';
+import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import { toDate, toDateStr, todayStr } from '../utils/dates.js';
 
 const include = {
@@ -81,8 +81,43 @@ export async function getVisible(id, user) {
   if (!r) throw notFound('Prošnja ne obstaja');
   const allowed = r.ownerId === user.id || r.sitterId === user.id || r.status === 'OPEN';
   if (!allowed) throw forbidden();
+  const isOwner = r.ownerId === user.id;
   return {
-    request: { ...serialize(r), myApplication: r.applications[0] || null },
-    isOwner: r.ownerId === user.id,
+    request: {
+      ...serialize(r),
+      myApplication: r.applications[0] || null,
+      canCancel: isOwner && cancelBlocker(r, todayStr()) === null,
+    },
+    isOwner,
   };
+}
+
+// Razlog, zakaj prošnje ni mogoče preklicati, ali null, če je preklic mogoč (US-13).
+// Preklic je mogoč le pri statusu OPEN ali ACTIVE in le pred začetnim datumom. Izpeljana vrednost, ne shranjuje se (ADR-0007).
+export function cancelBlocker(request, today) {
+  if (request.status !== 'OPEN' && request.status !== 'ACTIVE') return 'Prekličete lahko le odprto ali aktivno prošnjo';
+  if (today >= toDateStr(request.startDate)) return 'Prošnje ni mogoče preklicati, ker je varstvo že začeto';
+  return null;
+}
+
+// Preklic prošnje: status CANCELLED, čakajoče prijave REJECTED, opravila izbrisana – vse v eni transakciji (ADR-0006).
+export async function cancel(requestId, ownerId) {
+  const request = await prisma.sittingRequest.findUnique({ where: { id: requestId } });
+  if (!request) throw notFound('Prošnja ne obstaja');
+  if (request.ownerId !== ownerId) throw forbidden();
+  const blocker = cancelBlocker(request, todayStr());
+  if (blocker) throw conflict(blocker);
+
+  return prisma.$transaction(async (tx) => {
+    // Pogoj statusa prepreči dvojni preklic ali preklic hkrati s sprejemom varuha.
+    const updated = await tx.sittingRequest.updateMany({
+      where: { id: requestId, status: request.status },
+      data: { status: 'CANCELLED' },
+    });
+    if (updated.count === 0) throw conflict('Stanje prošnje se je medtem spremenilo');
+
+    await tx.application.updateMany({ where: { requestId, status: 'PENDING' }, data: { status: 'REJECTED' } });
+    const deleted = await tx.wateringTask.deleteMany({ where: { requestId } });
+    return { requestId, status: 'CANCELLED', tasksDeleted: deleted.count };
+  });
 }
