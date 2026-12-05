@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatRange, plural, trustLabel } from './utils.js';
+import { formatDate, formatRange, hasActiveFilters, plural, trustLabel } from './utils.js';
 
 describe('frontend utils', () => {
   it('formatira datum', () => {
@@ -41,5 +41,15 @@ describe('frontend utils', () => {
   it('prikaže povprečno oceno z decimalno vejico', () => {
     expect(trustLabel({ averageRating: 4.5, completedSittings: 2 }))
       .toBe('★ 4,5 · 2 opravljeni varstvi');
+  });
+
+  it('zazna aktivne filtre', () => {
+    expect(hasActiveFilters({ location: 'Rožna', from: '', to: '' })).toBe(true);
+    expect(hasActiveFilters({ location: '', from: '2026-12-01', to: '' })).toBe(true);
+  });
+
+  it('prazni ali presledkovni filtri niso aktivni', () => {
+    expect(hasActiveFilters({ location: '', from: '', to: '' })).toBe(false);
+    expect(hasActiveFilters({ location: '   ', from: '', to: '' })).toBe(false);
   });
 });
