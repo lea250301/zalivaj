@@ -145,10 +145,15 @@ paths:
   /api/requests/open:
     get:
       tags: [Prošnje za varstvo]
-      summary: Odprte prošnje drugih uporabnikov (za varuhe)
+      summary: Odprte prošnje drugih uporabnikov (za varuhe), z neobveznimi filtri
       security: [{ bearerAuth: [] }]
+      parameters:
+        - { name: location, in: query, required: false, description: Del lokacije (brez razlikovanja velikih in malih črk), schema: { type: string, example: Rožna } }
+        - { name: from, in: query, required: false, description: Začetek obdobja (YYYY-MM-DD); vrne prošnje, katerih obdobje se prekriva, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, description: Konec obdobja (YYYY-MM-DD), schema: { type: string, format: date } }
       responses:
         "200": { description: Seznam odprtih prošenj z morebitno mojo prijavo }
+        "400": { description: Neveljaven datum ali končni datum pred začetnim }
   /api/requests/mine:
     get:
       tags: [Prošnje za varstvo]

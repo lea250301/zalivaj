@@ -6,6 +6,7 @@ import { validate } from '../middleware/validate.js';
 import * as applicationService from '../services/application.service.js';
 import * as requestService from '../services/request.service.js';
 import * as taskService from '../services/task.service.js';
+import { badRequest } from '../utils/httpError.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -34,8 +35,27 @@ const applySchema = z.object({
   message: z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? null : v), z.string().trim().max(500).nullable().optional()),
 });
 
+// Filtri za brskanje po odprtih prošnjah (US-04); prazen niz pomeni "brez filtra".
+const emptyToUndefined = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+export const openQuerySchema = z
+  .object({
+    location: z.preprocess(emptyToUndefined, z.string().trim().max(150).optional()),
+    from: z.preprocess(emptyToUndefined, date.optional()),
+    to: z.preprocess(emptyToUndefined, date.optional()),
+  })
+  .refine((q) => !q.from || !q.to || q.to >= q.from, { message: 'Končni datum je pred začetnim', path: ['to'] });
+
 router.get('/open', async (req, res) => {
-  res.json(await requestService.listOpen(req.user.id));
+  const result = openQuerySchema.safeParse(req.query);
+  if (!result.success) {
+    const fields = {};
+    for (const issue of result.error.issues) {
+      const key = issue.path.join('.') || 'query';
+      if (!fields[key]) fields[key] = issue.message;
+    }
+    throw badRequest('Filtri niso veljavni', fields);
+  }
+  res.json(await requestService.listOpen(req.user.id, result.data));
 });
 
 router.get('/mine', async (req, res) => {

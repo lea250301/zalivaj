@@ -38,3 +38,8 @@ export function trustLabel(trust) {
   if (trust.averageRating == null) return `še brez ocen · ${sittings}`;
   return `★ ${trust.averageRating.toFixed(1).replace('.', ',')} · ${sittings}`;
 }
+
+// Ali je v filtrih odprtih prošenj izpolnjeno vsaj eno polje (US-04).
+export function hasActiveFilters(filters) {
+  return Object.values(filters).some((v) => typeof v === 'string' && v.trim() !== '');
+}
