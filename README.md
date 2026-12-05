@@ -103,3 +103,27 @@ Projekt sledi GitHub Flow: vsaka sprememba nastane na svoji veji in se v `main` 
 - **Build:** zgradi frontend in backend Docker sliko ter shrani artefakte.
 - **Test:** izvede teste frontenda in backenda.
 - **Deploy:** objavi frontend na Cloudflare Pages in backend na Render.
+
+## Agentno programiranje
+
+Projekt je pripravljen za delo s kodirnim agentom **Claude Code**.
+
+### Kako ga zaženemo
+1. Kloniraj repozitorij in preklopi na želeno vejo, namesti odvisnosti (`npm ci` v `backend/` in `frontend/`, ukazi so v `AGENTS.md`).
+2. Za GitHub MCP nastavi osebni žeton v okoljski spremenljivki, nikoli ga ne zapisuj v repozitorij:
+   - PowerShell: `$env:GITHUB_PAT = "github_pat_..."`
+   - macOS/Linux: `export GITHUB_PAT="github_pat_..."`
+3. V korenu projekta zaženi `claude`. Ob prvem zagonu potrdi MCP strežnik `github`, z `/mcp` preveri povezavo.
+
+### Pregled datotek za agenta
+| Datoteka | Namen |
+|---|---|
+| `AGENTS.md` | navodila za agenta: ukazi, struktura, konvencije, pravila pred oddajo, prepovedana področja |
+| `CLAUDE.md` | uvozi `AGENTS.md` (`@AGENTS.md`) |
+| `.claude/skills/nova-api-koncna-tocka/` | skill: dodajanje nove API končne točke (route, service, Zod, OpenAPI, test) |
+| `.claude/skills/pisanje-testov/` | skill: pisanje testov Vitest po konvencijah projekta |
+| `.claude/settings.json` | varnostne omejitve (prepoved branja `.env` in ključev, `rm -rf`, `git push --force`) in hook |
+| `.claude/hooks/lint-changed.sh` | po urejanju `.js`/`.vue` datoteke zažene `eslint --fix` |
+| `.mcp.json` | konfiguracija MCP strežnika GitHub (žeton iz `GITHUB_PAT`) |
+| `docs/specs/001-filtriranje-prosenj/` | specifikacijski tok: `spec.md`, `plan.md`, `tasks.md` |
+| `docs/05-uporabniske-zgodbe.md`, `docs/adr/` | uporabniške zgodbe in arhitekturne odločitve, ki jih agent bere pred delom |
