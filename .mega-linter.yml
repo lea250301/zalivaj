@@ -1,0 +1,39 @@
+# MegaLinter – analiza kode in varnostni pregled (ob PR v main)
+# Dokumentacija: https://megalinter.io/latest/configuration/
+APPLY_FIXES: none
+VALIDATE_ALL_CODEBASE: false # analizira samo datoteke, spremenjene v PR
+DISABLE_ERRORS: false # če obvezno preverjanje pade, pade cel job
+SHOW_ELAPSED_TIME: true
+FILTER_REGEX_EXCLUDE: '(node_modules/|dist/|build/|coverage/|\.wrangler/|\.vite/|backend/prisma/migrations/|package-lock\.json)'
+
+ENABLE_LINTERS:
+  # Kakovost kode (napake, nedosegljiva koda, neuporabljene spremenljivke, kompleksnost)
+  - JAVASCRIPT_ES
+  - TYPESCRIPT_ES
+  # Podvojena koda
+  - COPYPASTE_JSCPD
+  # Varnost kode in odvisnosti (frontend + backend + mcp-server)
+  - REPOSITORY_SEMGREP
+  - REPOSITORY_TRIVY
+
+# Komentar z rezultati v PR (potrebuje pull-requests: write v workflowu)
+GITHUB_COMMENT_REPORTER: true
+
+# Semgrep: varnostna pravila za Node.js/JavaScript + lastna pravila za bližnjice agentov
+REPOSITORY_SEMGREP_ARGUMENTS:
+  - '--config=p/javascript'
+  - '--config=p/nodejs'
+  - '--config=p/jwt'
+  - '--config=.semgrep/agent-shortcuts.yml'
+  - '--exclude=coverage'
+  - '--exclude=.wrangler'
+  # Znani izjemi (dokumentirani v PR): enaka težava kot AVD-DS-0002 v .trivyignore
+  # in oznake akcij (@v4) namesto SHA v obstoječih workflowih.
+  - '--exclude-rule=dockerfile.security.missing-user.missing-user'
+  - '--exclude-rule=yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag'
+
+# Trivy: znane ranljivosti v odvisnostih (package-lock.json v vseh mapah)
+REPOSITORY_TRIVY_ARGUMENTS:
+  - '--scanners=vuln'
+  - '--severity=HIGH,CRITICAL'
+  - '--ignore-unfixed'

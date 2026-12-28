@@ -1,0 +1,28 @@
+rules:
+  - id: prazen-catch
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Prazen catch blok požre napako. Obravnavaj jo ali jo vrni naprej.
+    patterns:
+      - pattern: |
+          try { ... } catch ($E) { }
+  - id: preskocen-ali-izlocen-test
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Test je preskočen ali izločen (skip/only). Odstrani ga pred oddajo.
+    pattern-either:
+      - pattern: test.skip(...)
+      - pattern: test.only(...)
+      - pattern: it.skip(...)
+      - pattern: it.only(...)
+      - pattern: describe.skip(...)
+      - pattern: describe.only(...)
+  - id: nedokoncana-implementacija
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Nedokončana implementacija (not implemented).
+    pattern-either:
+      - pattern: throw new Error('Not implemented')
+      - pattern: throw new Error("Not implemented")
+      - pattern: throw new Error('not implemented')
+      - pattern: throw new Error("not implemented")
