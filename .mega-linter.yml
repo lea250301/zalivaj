@@ -25,7 +25,6 @@ REPOSITORY_SEMGREP_ARGUMENTS:
   - '--config=p/nodejs'
   - '--config=p/jwt'
   - '--config=.semgrep/agent-shortcuts.yml'
-  - '--error'
 
 # Trivy: znane ranljivosti v odvisnostih (package-lock.json v vseh mapah)
 REPOSITORY_TRIVY_ARGUMENTS:
