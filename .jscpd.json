@@ -1,0 +1,17 @@
+{
+  "threshold": 5,
+  "minLines": 8,
+  "minTokens": 70,
+  "reporters": ["console", "json"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/.wrangler/**",
+    "**/.vite/**",
+    "**/prisma/migrations/**",
+    "**/package-lock.json",
+    "**/megalinter-reports/**"
+  ]
+}
