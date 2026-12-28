@@ -25,6 +25,12 @@ REPOSITORY_SEMGREP_ARGUMENTS:
   - '--config=p/nodejs'
   - '--config=p/jwt'
   - '--config=.semgrep/agent-shortcuts.yml'
+  - '--exclude=coverage'
+  - '--exclude=.wrangler'
+  # Znani izjemi (dokumentirani v PR): enaka težava kot AVD-DS-0002 v .trivyignore
+  # in oznake akcij (@v4) namesto SHA v obstoječih workflowih.
+  - '--exclude-rule=dockerfile.security.missing-user.missing-user'
+  - '--exclude-rule=yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag'
 
 # Trivy: znane ranljivosti v odvisnostih (package-lock.json v vseh mapah)
 REPOSITORY_TRIVY_ARGUMENTS:
