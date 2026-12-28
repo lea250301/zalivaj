@@ -1,0 +1,110 @@
+name: E2E
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E testi
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://zalivaj:zalivaj@localhost:5432/zalivaj?schema=public
+      JWT_SECRET: e2e-testni-kljuc
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: zalivaj
+          POSTGRES_PASSWORD: zalivaj
+          POSTGRES_DB: zalivaj
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U zalivaj"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Prevzem kode
+        uses: actions/checkout@v4
+
+      - name: Nastavitev Node.js in npm cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+            e2e/package-lock.json
+
+      - name: Namestitev backenda in priprava baze
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+
+      - name: Namestitev frontenda
+        working-directory: frontend
+        run: npm ci
+
+      - name: Namestitev Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: E2E testi
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Shrani videoposnetke neuspelih testov
+        id: video
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-videoposnetki
+          path: e2e/test-results/**/*.webm
+          if-no-files-found: ignore
+
+      - name: Komentar z rezultati v PR
+        if: ${{ !cancelled() }}
+        uses: actions/github-script@v7
+        env:
+          VIDEO_URL: ${{ steps.video.outputs.artifact-url }}
+          JOB_STATUS: ${{ job.status }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const file = 'e2e/test-results/results.json';
+            const lines = [`## E2E testi: ${process.env.JOB_STATUS === 'success' ? '✅ uspešno' : '❌ neuspešno'}`, ''];
+            if (fs.existsSync(file)) {
+              const report = JSON.parse(fs.readFileSync(file, 'utf8'));
+              const walk = (suite) => [...(suite.specs || []), ...(suite.suites || []).flatMap(walk)];
+              for (const spec of report.suites.flatMap(walk)) {
+                lines.push(`- ${spec.ok ? '✅' : '❌'} ${spec.title}`);
+              }
+            } else {
+              lines.push('Testi se niso zagnali. Glej dnevnik zagona.');
+            }
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            lines.push('', `[Dnevnik zagona](${runUrl})`);
+            if (process.env.VIDEO_URL) {
+              lines.push(`[Videoposnetki neuspelih testov](${process.env.VIDEO_URL})`);
+            }
+            await github.rest.issues.createComment({
+              ...context.repo,
+              issue_number: context.issue.number,
+              body: lines.join('\n'),
+            });
