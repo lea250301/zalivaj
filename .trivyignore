@@ -1,0 +1,3 @@
+# Znana omejitev: backend kontejner teče kot root (brez USER v backend/Dockerfile).
+# Zavestno ignorirano; popravek (USER node + chown za uploads/) je predviden pozneje.
+AVD-DS-0002
