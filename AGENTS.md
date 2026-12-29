@@ -49,6 +49,25 @@ Frontend (`cd frontend`):
 3. Sprememb v `coverage/` in `.wrangler/` ne commitaj (nastanejo ob zagonu testov); datoteke dodajaj posamično (ne `git add -A`).
 4. Nova funkcionalnost gre po specifikacijskem toku: `docs/specs/NNN-ime/` (`spec.md` → `plan.md` → `tasks.md`), v `tasks.md` označuj opravljeno z `[x]`.
 
+## Delo agenta na issueju (@pullfrog)
+
+### 1. Razvrstitev (pred pisanjem kode)
+- Določi Issue Type: `Bug` (nekaj ne deluje po zahtevah), `Task` (tehnično opravilo, popravek besedila ali UI) ali `Feature` (nova funkcionalnost za uporabnika).
+- Dodaj natanko eno oznako: `size:small` (ena omejena sprememba, do približno 3 datoteke, brez sprememb sheme, API ali poslovnih pravil) ali `size:large` (vse drugo). Če nisi prepričan, izberi `size:large`.
+- Če tipa ali oznake ne moreš nastaviti, to napiši v komentar na issueju.
+
+### 2. Pristop
+- `Bug` ali `Task` + `size:small`: naredi omejen popravek in ga preveri (lint, test; pri napaki dodaj test).
+- `size:large`: najprej v komentarju na issueju napiši načrt in kaj boš preveril, nato implementiraj.
+- `Feature`: najprej `docs/specs/NNN-ime/` (`spec.md` → `plan.md` → `tasks.md`), šele nato koda.
+
+### 3. Oddaja
+- PR v `main` z `Closes #N`, isto oznako velikosti kot issue in opisom, kaj si preveril.
+- Ne spreminjaj datotek iz poglavja »Brez izrecne potrditve uporabnika«. Če jih naloga zahteva, dodaj `needs-human` in pojasni, zakaj.
+
+### 4. Neuspešni popravki
+- Če testi, CI ali pregled ne uspejo, popravi. Po največ 3 neuspešnih poskusih se ustavi, dodaj oznako `needs-human` in napiši, kaj si poskusil in kaj še ne deluje.
+
 ## Brez izrecne potrditve uporabnika NE spreminjaj
 - `backend/prisma/migrations/` in `backend/prisma/schema.prisma`
 - `.github/workflows/`
