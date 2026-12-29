@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { errorMessage } from '../api/client.js';
 import { requestsApi } from '../api/requests.js';
-import { STATUS_LABELS, formatDate, formatRange, trustLabel } from '../utils.js';
+import { STATUS_LABELS, formatDate, formatRange, trustLabel, wateringLabel } from '../utils.js';
 
 const route = useRoute();
 const request = ref(null);
@@ -71,7 +71,7 @@ onMounted(load);
         <div v-else class="photo placeholder">🪴</div>
         <strong>{{ plant.name }}</strong>
         <span class="muted">
-          na {{ plant.wateringEveryDays }} dni<template v-if="plant.waterAmountMl"> · {{ plant.waterAmountMl }} ml</template>
+          {{ wateringLabel(plant.wateringEveryDays) }}<template v-if="plant.waterAmountMl"> · {{ plant.waterAmountMl }} ml</template>
         </span>
         <span v-if="plant.notes" class="muted">»{{ plant.notes }}«</span>
       </article>

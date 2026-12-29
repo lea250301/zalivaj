@@ -31,6 +31,11 @@ export function plural(n, one, two, few, many) {
   return many;
 }
 
+// Pogostost zalivanja: 1 → "na 1 dan", 3 → "na 3 dni"
+export function wateringLabel(days) {
+  return `na ${days} ${plural(days, 'dan', 'dni', 'dni', 'dni')}`;
+}
+
 export function trustLabel(trust) {
   if (!trust || (trust.averageRating == null && trust.completedSittings === 0)) return 'Nov varuh – še brez ocen';
   const n = trust.completedSittings;

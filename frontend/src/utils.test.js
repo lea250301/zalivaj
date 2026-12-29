@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatRange, hasActiveFilters, plural, trustLabel } from './utils.js';
+import { formatDate, formatRange, hasActiveFilters, plural, trustLabel, wateringLabel } from './utils.js';
 
 describe('frontend utils', () => {
   it('formatira datum', () => {
@@ -32,6 +32,16 @@ describe('frontend utils', () => {
 
   it('uporabi množino pri številu 5', () => {
     expect(plural(5, 'varstvo', 'varstvi', 'varstva', 'varstev')).toBe('varstev');
+  });
+
+  it('pri pogostosti zalivanja 1 uporabi ednino', () => {
+    expect(wateringLabel(1)).toBe('na 1 dan');
+  });
+
+  it('pri pogostosti zalivanja nad 1 uporabi obliko "dni"', () => {
+    expect(wateringLabel(2)).toBe('na 2 dni');
+    expect(wateringLabel(3)).toBe('na 3 dni');
+    expect(wateringLabel(7)).toBe('na 7 dni');
   });
 
   it('novega varuha označi kot še neocenjenega', () => {

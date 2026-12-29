@@ -5,7 +5,7 @@ import { errorMessage, fieldErrors } from '../api/client.js';
 import { plantsApi } from '../api/plants.js';
 import { requestsApi } from '../api/requests.js';
 import { useAuthStore } from '../stores/auth.js';
-import { todayStr } from '../utils.js';
+import { todayStr, wateringLabel } from '../utils.js';
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -55,7 +55,7 @@ async function submit() {
       </p>
       <label v-for="plant in plants" :key="plant.id" class="check">
         <input v-model="form.plantIds" type="checkbox" :value="plant.id" />
-        {{ plant.name }} <span class="muted">(na {{ plant.wateringEveryDays }} dni)</span>
+        {{ plant.name }} <span class="muted">({{ wateringLabel(plant.wateringEveryDays) }})</span>
       </label>
     </fieldset>
     <p v-if="errors.plantIds" class="error">{{ errors.plantIds }}</p>
