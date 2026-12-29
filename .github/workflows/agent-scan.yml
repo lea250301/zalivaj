@@ -47,9 +47,17 @@ jobs:
             const problems = [];
             try {
               for (const result of JSON.parse(read('agent-scan.json')).scan_path_responses) {
-                const risks = [...(result.server_risks || []), ...(result.skill_risks || [])];
-                for (const risk of risks) {
-                  problems.push(`- \`${result.path}\`: ${JSON.stringify(risk).slice(0, 600)}`);
+                const entries = [...(result.server_risks || []), ...(result.skill_risks || [])];
+                for (const entry of entries) {
+                  const risks = entry.risk_indexes || {};
+                  if (Object.keys(risks).length) {
+                    problems.push(`- \`${result.path}\` (${entry.name}): ${JSON.stringify(risks).slice(0, 600)}`);
+                  }
+                  // Namerno nezagnan MCP strežnik ni napaka.
+                  const error = entry.error;
+                  if (error && error.is_failure && error.category !== 'user_declined') {
+                    problems.push(`- \`${result.path}\` (${entry.name}): ${error.message}`);
+                  }
                 }
                 if (result.error) {
                   problems.push(`- \`${result.path}\`: napaka skeniranja: ${result.error.message}`);
