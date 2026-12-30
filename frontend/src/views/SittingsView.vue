@@ -39,6 +39,7 @@ onMounted(load);
     <span v-if="data" class="muted">Danes je {{ formatDate(data.date) }}</span>
   </div>
   <p v-if="error" class="error">{{ error }}</p>
+  <p v-else-if="!data" class="muted">Nalagam …</p>
   <template v-if="data">
     <p v-if="!data.overdue.length && !data.today.length && !data.upcoming.length && !data.done.length" class="muted">
       Trenutno nimate aktivnih varstev. Poiščite jih med <RouterLink to="/open">odprtimi prošnjami</RouterLink>.
