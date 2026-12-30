@@ -104,6 +104,17 @@ Projekt sledi GitHub Flow: vsaka sprememba nastane na svoji veji in se v `main` 
 - **Test:** izvede teste frontenda in backenda.
 - **Deploy:** objavi frontend na Cloudflare Pages in backend na Render.
 
+### Združevanje in samodejna združitev
+Pogoje preverja `.github/workflows/merge-gate.yml` (status »Vrata za združitev«), pravila za agenta so v `AGENTS.md`.
+
+- Samodejno: agentov PR za `Bug`/`Task` + `size:small`, s potrjenim `pullfrog-approval`, brez pripomb, brez `needs-human` in brez občutljivih datotek.
+- Sicer človek odobri zadnjo verzijo; pri lastnem PR napiše komentar `/potrdi <sha zadnjega commita>`.
+
+Nastavitve, ki iz repozitorija niso vidne:
+- GitHub, pravila za `main`: obvezna preverjanja `Gradnja`, `Preverjanje kode`, `Testi`, `E2E testi`, `MegaLinter` in `Vrata za združitev`; »Require review from Code Owners« z 0 obveznimi odobritvami; Merge Queue.
+- GitHub: »Allow auto-merge«. Spremembe datotek iz `CODEOWNERS`, ki jih odpre lastnica sama, združi z izjemo (bypass) za administratorja, ker lastnega PR ne more odobriti.
+- Pullfrog, Review PRs: »Allow Pullfrog to approve PRs«, »Review Pullfrog's own PRs«, »approval verdict as a Check« in »Auto-merge approved PRs«.
+
 ## Agentno programiranje
 
 Projekt je pripravljen za delo s kodirnim agentom **Claude Code**.
