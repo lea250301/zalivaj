@@ -1,7 +1,8 @@
 # Vrata za združitev: nastavi status »Vrata za združitev« na zadnjem commitu PR.
 # Brez človeka gre skozi le agentov PR za Bug/Task + size:small, brez pripomb recenzenta,
 # brez needs-human in brez občutljivih datotek. Vse drugo čaka na potrditev zadnje verzije.
-# Workflow ne prevzema in ne izvaja kode iz PR.
+# Workflow ne prevzema in ne izvaja kode iz PR. Pri pull_request_review in merge_group pa
+# GitHub vzame to datoteko iz veje PR, zato spremembe v .github/ dodatno varuje CODEOWNERS.
 name: Vrata za združitev
 
 on:
@@ -13,6 +14,8 @@ on:
     types: [submitted, dismissed]
   issue_comment:
     types: [created]
+  issues:
+    types: [labeled, unlabeled, typed, untyped, edited]
   check_run:
     types: [completed]
   status:
@@ -29,6 +32,10 @@ jobs:
   gate:
     name: Preveri pogoje
     runs-on: ubuntu-latest
+    # Vsak zagon preveri vse odprte PR, zato sme novejši zamenjati čakajočega.
+    concurrency:
+      group: merge-gate-${{ github.event_name == 'merge_group' && github.ref || 'prs' }}
+      cancel-in-progress: false
     if: >-
       (github.event_name != 'issue_comment' ||
       (github.event.issue.pull_request && startsWith(github.event.comment.body, '/potrdi'))) &&
@@ -45,6 +52,7 @@ jobs:
               /^\.github\//, /^\.claude\//, /^\.mcp\.json$/, /(^|\/)(AGENTS|CLAUDE)\.md$/,
               /(^|\/)\.env/, /(^|\/)docker-compose[^/]*\.ya?ml$/, /(^|\/)Dockerfile$/,
               /^backend\/prisma\//, /(^|\/)package(-lock)?\.json$/,
+              /(^|\/)(eslint|vite|vitest|playwright)\.config\.[cm]?js$/, /^backend\/openapi\.yaml$/,
               /^\.mega-linter\.yml$/, /^\.semgrep\//, /^\.trivyignore$/, /^\.jscpd\.json$/,
             ];
             const repo = context.repo;
@@ -53,39 +61,23 @@ jobs:
                 ...repo, sha, state, context: STATUS, description: description.slice(0, 140),
               });
 
-            // Pogoji so preverjeni že na PR, preden gre ta v čakalno vrsto.
-            if (context.eventName === 'merge_group') {
-              await setStatus(context.payload.merge_group.head_sha, 'success', 'Preverjeno pred vstopom v čakalno vrsto.');
-              return;
-            }
-
-            const payload = context.payload;
-            let numbers = [];
-            if (payload.pull_request) {
-              numbers = [payload.pull_request.number];
-            } else if (context.eventName === 'issue_comment') {
-              numbers = [payload.issue.number];
-            } else {
-              const sha = context.eventName === 'status' ? payload.sha : payload.check_run.head_sha;
-              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit({ ...repo, commit_sha: sha });
-              numbers = data.filter((p) => p.state === 'open' && p.head.sha === sha).map((p) => p.number);
-            }
-
             const canWrite = async (user) => {
               if (!user || user.type !== 'User') return false;
               const { data } = await github.rest.repos.getCollaboratorPermissionLevel({ ...repo, username: user.login });
               return ['admin', 'write'].includes(data.permission);
             };
 
-            const approvedByHuman = async (pr) => {
+            const humanDecisions = async (pr) => {
               const reviews = await github.paginate(github.rest.pulls.listReviews, { ...repo, pull_number: pr.number });
               const latest = new Map();
               for (const review of reviews) {
                 if (review.state === 'COMMENTED' || !(await canWrite(review.user))) continue;
                 latest.set(review.user.login, review);
               }
-              const decisions = [...latest.values()];
-              if (decisions.some((r) => r.state === 'CHANGES_REQUESTED')) return false;
+              return [...latest.values()];
+            };
+
+            const approvedByHuman = async (pr, decisions) => {
               if (decisions.some((r) => r.state === 'APPROVED' && r.commit_id === pr.head.sha)) return true;
               // Lastnega PR na GitHubu ni mogoče odobriti, zato avtor napiše /potrdi <sha>.
               if (pr.user.type !== 'User') return false;
@@ -114,7 +106,13 @@ jobs:
                 .map((m) => Number(m[1]));
               if (linked.length === 0) return ['ni povezanega issueja (Closes #N)'];
               for (const number of linked) {
-                const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: number });
+                let issue;
+                try {
+                  ({ data: issue } = await github.rest.issues.get({ ...repo, issue_number: number }));
+                } catch (error) {
+                  if (error.status !== 404) throw error;
+                  return [`issue #${number} ne obstaja`];
+                }
                 if (!['Bug', 'Task'].includes(issue.type?.name)) return [`issue #${number} ni Bug ali Task`];
                 const labels = names(issue.labels);
                 if (labels.includes('needs-human')) return ['needs-human'];
@@ -137,16 +135,36 @@ jobs:
               return [];
             };
 
-            for (const number of numbers) {
-              const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
-              if (pr.state !== 'open' || pr.base.ref !== 'main') continue;
-              const blockers = await blockersForAuto(pr);
-              if (blockers.length === 0) {
-                await setStatus(pr.head.sha, 'success', 'Majhen Bug/Task brez pripomb: dovoljena samodejna združitev.');
-              } else if (await approvedByHuman(pr)) {
-                await setStatus(pr.head.sha, 'success', 'Zadnjo verzijo je potrdil človek.');
-              } else {
-                await setStatus(pr.head.sha, 'pending', `Čaka na potrditev človeka: ${blockers[0]}.`);
+            const evaluate = async (pr) => {
+              const decisions = await humanDecisions(pr);
+              // Zavrnitev človeka ustavi obe poti.
+              if (decisions.some((r) => r.state === 'CHANGES_REQUESTED')) {
+                return ['pending', 'Človek je zahteval spremembe.'];
               }
-              core.info(`PR #${number}: ${blockers.join(', ') || 'samodejno'}`);
+              const blockers = await blockersForAuto(pr);
+              if (blockers.length === 0) return ['success', 'Majhen Bug/Task brez pripomb: dovoljena samodejna združitev.'];
+              if (await approvedByHuman(pr, decisions)) return ['success', 'Zadnjo verzijo je potrdil človek.'];
+              return ['pending', `Čaka na potrditev človeka: ${blockers[0]}.`];
+            };
+            const getPr = async (number) => (await github.rest.pulls.get({ ...repo, pull_number: number })).data;
+
+            // V čakalni vrsti pogoje preverimo še enkrat, ker so se lahko medtem spremenili.
+            if (context.eventName === 'merge_group') {
+              const group = context.payload.merge_group;
+              const match = /\/pr-(\d+)-/.exec(group.head_ref);
+              if (!match) {
+                await setStatus(group.head_sha, 'failure', 'Iz imena veje čakalne vrste ni mogoče razbrati PR.');
+                return;
+              }
+              const [state, description] = await evaluate(await getPr(Number(match[1])));
+              await setStatus(group.head_sha, state === 'success' ? 'success' : 'failure', description);
+              return;
+            }
+
+            const open = await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', base: 'main' });
+            for (const { number } of open) {
+              const pr = await getPr(number);
+              const [state, description] = await evaluate(pr);
+              await setStatus(pr.head.sha, state, description);
+              core.info(`PR #${number}: ${state} – ${description}`);
             }

@@ -68,6 +68,12 @@ Frontend (`cd frontend`):
 ### 4. Neuspešni popravki
 - Če testi, CI ali pregled ne uspejo, popravi. Po največ 3 neuspešnih poskusih se ustavi, dodaj oznako `needs-human` in napiši, kaj si poskusil in kaj še ne deluje.
 
+## Združevanje PR
+- Obvezno preverjanje »Vrata za združitev« (`.github/workflows/merge-gate.yml`).
+- Brez človeka: agentov PR za `Bug`/`Task` + `size:small`, s potrjenim `pullfrog-approval`, brez pripomb, brez `needs-human` in brez občutljivih datotek.
+- Sicer človek odobri zadnjo verzijo (Approve); pri lastnem PR napiše komentar `/potrdi <sha zadnjega commita>`.
+- Vrat, `CODEOWNERS` in pogojev agent ne spreminja.
+
 ## Brez izrecne potrditve uporabnika NE spreminjaj
 - `backend/prisma/migrations/` in `backend/prisma/schema.prisma`
 - `.github/workflows/`
