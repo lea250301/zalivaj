@@ -55,7 +55,8 @@ onMounted(load);
 
 <template>
   <p v-if="error" class="error">{{ error }}</p>
-  <template v-else-if="request">
+  <p v-else-if="!request" class="muted">Nalagam …</p>
+  <template v-else>
     <div class="header-row">
       <h1>Prošnja {{ formatRange(request.startDate, request.endDate) }}</h1>
       <span class="badge" :class="request.status.toLowerCase()">{{ STATUS_LABELS[request.status] }}</span>
