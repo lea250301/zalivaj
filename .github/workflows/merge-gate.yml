@@ -134,6 +134,14 @@ jobs:
               if (findings.some((c) => c.user.login === AGENT && c.original_commit_id === pr.head.sha)) {
                 return ['recenzent ima pripombe'];
               }
+              // Manjše pripombe (P2) so le v besedilu pregleda, zato mora zadnji pregled izrecno biti čist.
+              const reviews = await github.paginate(github.rest.pulls.listReviews, { ...repo, pull_number: pr.number });
+              const verdict = reviews
+                .filter((r) => r.user?.login === AGENT && r.commit_id === pr.head.sha && r.body)
+                .pop()?.body;
+              const clean = verdict && /badges\/clean|(Brez|Ni) pripomb/i.test(verdict)
+                && !/badges\/p\d|#+\s*Non-blocking/i.test(verdict);
+              if (!clean) return ['zadnji pregled ni brez pripomb'];
               return [];
             };
 
