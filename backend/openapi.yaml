@@ -23,6 +23,15 @@ components:
         light: { type: string, enum: [LOW, MEDIUM, HIGH] }
         notes: { type: string, example: Ne zalivaj listov }
         photo: { type: string, format: binary }
+    Progress:
+      type: object
+      nullable: true
+      description: Izpeljan povzetek zalivanj. Vidita ga le lastnik in sprejeti varuh; za druge in za prošnjo brez urnika je null.
+      properties:
+        total: { type: integer, example: 9 }
+        done: { type: integer, description: Opravljena zalivanja, example: 7 }
+        overdue: { type: integer, description: Neopravljena zalivanja s preteklim datumom, example: 1 }
+        upcoming: { type: integer, description: Neopravljena zalivanja za danes in prihodnje dni, example: 1 }
 paths:
   /api/auth/register:
     post:
@@ -169,7 +178,15 @@ paths:
       summary: Podrobnosti prošnje (lastnik, sprejeti varuh ali odprta prošnja)
       security: [{ bearerAuth: [] }]
       responses:
-        "200": { description: "Prošnja (z izpeljanim poljem canCancel: lastnik jo še lahko prekliče)" }
+        "200":
+          description: "Prošnja (z izpeljanima poljema canCancel: lastnik jo še lahko prekliče, in progress: povzetek zalivanj)"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  canCancel: { type: boolean }
+                  progress: { $ref: "#/components/schemas/Progress" }
         "403": { description: Ni pravic }
         "404": { description: Prošnja ne obstaja }
   /api/requests/{id}/cancel:

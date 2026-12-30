@@ -36,6 +36,25 @@ export function wateringLabel(days) {
   return `na ${days} ${plural(days, 'dan', 'dni', 'dni', 'dni')}`;
 }
 
+// Čas opravljenega zalivanja v časovnem pasu aplikacije: "2026-12-03T07:05:00.000Z" → "3. 12. 2026 ob 08:05"
+export function formatDateTime(iso) {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const timeZone = 'Europe/Ljubljana';
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone }).format(date);
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit' }).format(date);
+  return `${formatDate(day)} ob ${time}`;
+}
+
+// Povzetek napredka varstva (US-10): "7 / 9 opravljenih · 1 zamujeno · 1 prihajajoče"
+export function progressLabel({ total, done, overdue, upcoming }) {
+  return [
+    `${done} / ${total} opravljenih`,
+    `${overdue} ${plural(overdue, 'zamujeno', 'zamujeni', 'zamujena', 'zamujenih')}`,
+    `${upcoming} ${plural(upcoming, 'prihajajoče', 'prihajajoči', 'prihajajoča', 'prihajajočih')}`,
+  ].join(' · ');
+}
+
 export function trustLabel(trust) {
   if (!trust || (trust.averageRating == null && trust.completedSittings === 0)) return 'Nov varuh – še brez ocen';
   const n = trust.completedSittings;

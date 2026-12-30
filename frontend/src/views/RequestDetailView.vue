@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { errorMessage } from '../api/client.js';
 import { requestsApi } from '../api/requests.js';
-import { STATUS_LABELS, formatDate, formatRange, trustLabel, wateringLabel } from '../utils.js';
+import { STATUS_LABELS, formatDate, formatDateTime, formatRange, progressLabel, trustLabel, wateringLabel } from '../utils.js';
 
 const route = useRoute();
 const request = ref(null);
@@ -104,6 +104,7 @@ onMounted(load);
     <!-- Urnik zalivanja (ustvari se ob sprejemu varuha) -->
     <section v-if="tasks.length">
       <h2>Urnik zalivanja</h2>
+      <p v-if="request.progress" class="card"><strong>Napredek:</strong> {{ progressLabel(request.progress) }}</p>
       <table class="table">
         <thead>
           <tr><th>Datum</th><th>Rastlina</th><th>Količina</th><th>Stanje</th></tr>
@@ -114,7 +115,11 @@ onMounted(load);
             <td>{{ t.plant.name }}</td>
             <td>{{ t.plant.waterAmountMl ? `${t.plant.waterAmountMl} ml` : '–' }}</td>
             <td>
-              <span v-if="t.status === 'DONE'" class="badge active">Opravljeno</span>
+              <template v-if="t.status === 'DONE'">
+                <span class="badge active">Opravljeno</span>
+                <div v-if="t.doneAt" class="muted">{{ formatDateTime(t.doneAt) }}</div>
+                <div v-if="t.note" class="muted">Opomba: {{ t.note }}</div>
+              </template>
               <span v-else-if="t.overdue" class="badge overdue">Zamujeno</span>
               <span v-else class="badge">Čaka</span>
             </td>

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatRange, hasActiveFilters, plural, trustLabel, wateringLabel } from './utils.js';
+import {
+  formatDate,
+  formatDateTime,
+  formatRange,
+  hasActiveFilters,
+  plural,
+  progressLabel,
+  trustLabel,
+  wateringLabel,
+} from './utils.js';
 
 describe('frontend utils', () => {
   it('formatira datum', () => {
@@ -42,6 +51,27 @@ describe('frontend utils', () => {
     expect(wateringLabel(2)).toBe('na 2 dni');
     expect(wateringLabel(3)).toBe('na 3 dni');
     expect(wateringLabel(7)).toBe('na 7 dni');
+  });
+
+  it('čas zalivanja prikaže v časovnem pasu aplikacije', () => {
+    expect(formatDateTime('2026-12-03T07:05:00.000Z')).toBe('3. 12. 2026 ob 08:05');
+    expect(formatDateTime('2026-07-03T22:30:00.000Z')).toBe('4. 7. 2026 ob 00:30');
+  });
+
+  it('za manjkajoč čas zalivanja vrne prazen niz', () => {
+    expect(formatDateTime(null)).toBe('');
+  });
+
+  it('sestavi povzetek napredka', () => {
+    expect(progressLabel({ total: 9, done: 7, overdue: 1, upcoming: 1 }))
+      .toBe('7 / 9 opravljenih · 1 zamujeno · 1 prihajajoče');
+  });
+
+  it('v povzetku napredka uporabi dvojino in množino', () => {
+    expect(progressLabel({ total: 5, done: 0, overdue: 2, upcoming: 3 }))
+      .toBe('0 / 5 opravljenih · 2 zamujeni · 3 prihajajoča');
+    expect(progressLabel({ total: 5, done: 0, overdue: 0, upcoming: 5 }))
+      .toBe('0 / 5 opravljenih · 0 zamujenih · 5 prihajajočih');
   });
 
   it('novega varuha označi kot še neocenjenega', () => {
