@@ -1,6 +1,7 @@
 import { prisma } from '../prisma.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import { toDate, toDateStr, todayStr } from '../utils/dates.js';
+import { canSeeProgress, summarizeProgress } from './task.service.js';
 
 const include = {
   plants: { include: { plant: true } },
@@ -82,11 +83,15 @@ export async function getVisible(id, user) {
   const allowed = r.ownerId === user.id || r.sitterId === user.id || r.status === 'OPEN';
   if (!allowed) throw forbidden();
   const isOwner = r.ownerId === user.id;
+  const tasks = canSeeProgress(r, user.id)
+    ? await prisma.wateringTask.findMany({ where: { requestId: id }, select: { status: true, dueDate: true } })
+    : [];
   return {
     request: {
       ...serialize(r),
       myApplication: r.applications[0] || null,
       canCancel: isOwner && cancelBlocker(r, todayStr()) === null,
+      progress: summarizeProgress(tasks, todayStr()),
     },
     isOwner,
   };

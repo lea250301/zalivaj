@@ -2,26 +2,42 @@ import { prisma } from '../prisma.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import { toDateStr, todayStr } from '../utils/dates.js';
 
-// Opravilo v odgovoru API; "zamujeno" se izračuna ob branju (ADR-0007).
+// Neopravljeno zalivanje s preteklim datumom; izračuna se ob branju (ADR-0007).
+export function isOverdue(task, today) {
+  return task.status === 'PENDING' && toDateStr(task.dueDate) < today;
+}
+
+// Opravilo v odgovoru API.
 export function serializeTask(t, today = todayStr()) {
-  const dueDate = toDateStr(t.dueDate);
   return {
     id: t.id,
     requestId: t.requestId,
-    dueDate,
+    dueDate: toDateStr(t.dueDate),
     status: t.status,
-    overdue: t.status === 'PENDING' && dueDate < today,
+    overdue: isOverdue(t, today),
     doneAt: t.doneAt,
     note: t.note,
     plant: t.plant,
   };
 }
 
-// Urnik prošnje – vidita ga lastnik in sprejeti varuh.
+// Urnik in napredek prošnje vidita le lastnik in sprejeti varuh (US-10).
+export function canSeeProgress(request, userId) {
+  return request.ownerId === userId || request.sitterId === userId;
+}
+
+// Povzetek napredka (US-10) ali null, če prošnja nima urnika. Današnje neopravljeno zalivanje šteje med prihajajoča.
+export function summarizeProgress(tasks, today) {
+  if (!tasks.length) return null;
+  const done = tasks.filter((t) => t.status === 'DONE').length;
+  const overdue = tasks.filter((t) => isOverdue(t, today)).length;
+  return { total: tasks.length, done, overdue, upcoming: tasks.length - done - overdue };
+}
+
 export async function listForRequest(requestId, userId) {
   const request = await prisma.sittingRequest.findUnique({ where: { id: requestId } });
   if (!request) throw notFound('Prošnja ne obstaja');
-  if (request.ownerId !== userId && request.sitterId !== userId) throw forbidden();
+  if (!canSeeProgress(request, userId)) throw forbidden();
 
   const tasks = await prisma.wateringTask.findMany({
     where: { requestId },
